@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="모아보기">
+<title>관심 쇼츠 모아보기</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#1d2226;--sub:#6a7278;--line:#dddfdd;--acc:#24425c;--on:#fff;--bad:#a33a2c}
+@media(prefers-color-scheme:dark){:root{--bg:#14171a;--card:#1e2327;--ink:#eceeee;--sub:#9aa3a9;--line:#323a40;--acc:#a9c6de;--on:#14212c;--bad:#f0a093}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Apple SD Gothic Neo",Pretendard,"Noto Sans KR",sans-serif;word-break:keep-all;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.top{display:flex;align-items:center;gap:6px;padding-top:12px}
+h1{font-size:19px;margin:0;flex:1;letter-spacing:-.02em}
+.tb{min-height:40px;padding:0 12px;border-radius:8px;color:var(--sub);font-size:15px;white-space:nowrap}
+.tb:hover{background:var(--card);color:var(--ink)}
+.tb:disabled{opacity:.5}
+.tabs{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;min-height:44px;padding:0 2px;color:var(--sub);border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-color:var(--acc)}
+#status{font-size:13px;color:var(--sub);padding:12px 0 0;margin:0}
+#error{color:var(--bad);margin:12px 0 0;white-space:pre-line}
+h2{font-size:15px;margin:24px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:20px 12px}
+.item{position:relative;min-width:0}
+.play{display:block;width:100%;padding:0;text-align:left}
+.th{display:block;position:relative;aspect-ratio:9/16;border-radius:10px;overflow:hidden;background:var(--line)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.len{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;padding:1px 6px;border-radius:4px}
+.ti{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.4;font-weight:600;margin-top:8px;overflow-wrap:anywhere}
+.me{display:block;font-size:13px;color:var(--sub);margin-top:3px;padding-right:30px;overflow-wrap:anywhere}
+.seen .th img{opacity:.45}.seen .ti{color:var(--sub);font-weight:400}
+.hide{position:absolute;right:-6px;bottom:-6px;width:36px;height:36px;color:var(--sub);font-size:17px;border-radius:8px}
+.hide:hover{background:var(--line);color:var(--ink)}
+.more{display:block;margin:32px auto 60px;min-height:44px;padding:0 24px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.empty{padding:56px 0;text-align:center;color:var(--sub)}
+/* 설정 */
+#settings{max-width:680px;padding-top:20px;padding-bottom:80px}
+#settings h2{font-size:18px;margin:32px 0 6px}
+#settings h2:first-child{margin-top:0}
+.hint{color:var(--sub);font-size:14px;margin:0 0 12px}
+.topic{display:grid;grid-template-columns:150px 1fr 44px;gap:8px;margin-bottom:8px}
+input,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+.del{color:var(--sub);font-size:20px;border-radius:8px}
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.btn.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+ol{padding-left:22px;margin:8px 0}li{margin:5px 0}a{color:var(--acc)}
+details{margin-top:12px}summary{cursor:pointer;min-height:32px}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:0 4px 0 12px;margin:0 6px 6px 0;font-size:14px}
+.chip button{min-width:36px;min-height:36px}
+@media(max-width:560px){.topic{grid-template-columns:1fr 44px;padding-bottom:12px;border-bottom:1px solid var(--line)}.topic .terms{grid-column:1/-1;grid-row:2}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 재생 */
+#viewer{position:fixed;inset:0;z-index:20;background:#0b0d0e;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.vtop,.vbot{display:flex;align-items:center;gap:8px;padding:8px 12px;width:100%;max-width:720px;margin:0 auto}
+.vtop div{flex:1;min-width:0}
+#vt{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vm{font-size:13px;color:#aeb6ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage{flex:1;min-height:0;display:flex;justify-content:center;position:relative}
+#frame{height:100%;aspect-ratio:9/16;max-width:100%}
+#frame iframe{width:100%;height:100%;border:0;display:block}
+#verr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b0d0e;text-align:center;padding:20px}
+.vb{min-height:44px;padding:0 14px;border-radius:8px;background:#23292d;color:#fff;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap;font-size:15px}
+.vb:disabled{opacity:.35}.vbot{justify-content:center}
+.vb[aria-pressed=true]{background:#dfe7ec;color:#14212c}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1>관심 쇼츠 모아보기</h1>
+    <button class="tb" id="refresh">새로고침</button><button class="tb" id="openSet">설정</button></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+</div></header>
+
+<main class="wrap" id="feed">
+  <p id="status" role="status"></p><p id="error" role="alert" hidden></p>
+  <div id="list"></div>
+  <button class="more" id="more" hidden>이전 쇼츠 더 찾기</button>
+</main>
+
+<section class="wrap" id="settings" hidden>
+  <h2>관심 주제</h2>
+  <p class="hint">왼쪽은 탭 이름, 오른쪽은 실제 검색어입니다. 검색어는 쉼표로 여러 개 넣을 수 있습니다.</p>
+  <div id="topics"></div>
+  <button class="btn" id="addTopic">주제 추가</button>
+
+  <h2>제외할 단어</h2>
+  <p class="hint">제목이나 채널 이름에 들어 있으면 숨깁니다. 쉼표로 구분합니다.</p>
+  <input id="excl" aria-label="제외할 단어">
+  <div id="blockedBox"><h2>숨긴 채널</h2><div id="blocked"></div></div>
+
+  <h2>유튜브 API 키</h2>
+  <p class="hint">이 브라우저에만 저장되며, 유튜브 검색 요청에만 쓰입니다.</p>
+  <input id="key" type="password" autocomplete="off" aria-label="유튜브 API 키" placeholder="AIza로 시작하는 키">
+  <details id="how"><summary>키 발급 방법 (무료)</summary>
+    <ol>
+      <li><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">구글 클라우드 콘솔</a>에서 새 프로젝트를 만듭니다.</li>
+      <li><a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> 페이지에서 <b>사용</b>을 누릅니다.</li>
+      <li><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">사용자 인증 정보</a>에서 <b>사용자 인증 정보 만들기 → API 키</b>를 누릅니다.</li>
+      <li>키 제한에서 웹사이트는 <b id="origin"></b>, API는 <b>YouTube Data API v3</b>만 허용합니다.</li>
+      <li>만들어진 키를 위 칸에 붙여 넣고 저장합니다.</li>
+    </ol></details>
+  <div class="row"><button class="btn pri" id="save">저장하고 보기</button><button class="btn" id="cancel">취소</button></div>
+
+  <h2>다른 기기로 옮기기</h2>
+  <p class="hint">저장된 주제와 키가 담긴 링크를 복사합니다. 키가 들어 있으니 본인 기기로만 보내세요.</p>
+  <button class="btn" id="share">설정 링크 복사</button> <span id="shareMsg" role="status"></span>
+</section>
+
+<div id="viewer" role="dialog" aria-modal="true" aria-label="쇼츠 재생" hidden>
+  <div class="vtop"><div><p id="vt" style="margin:0"></p><p id="vm" style="margin:0"></p></div><button class="vb" id="close">닫기</button></div>
+  <div id="stage"><div id="frame"></div>
+    <div id="verr" hidden><span>이 영상은 여기서 재생할 수 없습니다.</span><a class="vb" id="verrLink" target="_blank" rel="noopener">유튜브에서 보기</a></div></div>
+  <div class="vbot"><button class="vb" id="prev">이전</button><button class="vb" id="next">다음</button><button class="vb" id="auto">연속 재생</button><a class="vb" id="yt" target="_blank" rel="noopener">유튜브</a></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), API='https://www.googleapis.com/youtube/v3/', HOUR=36e5, DAY=864e5;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('shorts.'+k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem('shorts.'+k,JSON.stringify(v))}catch{}};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const split=s=>[...new Set(s.split(/[,，\n]/).map(x=>x.trim()).filter(Boolean))];
+
+let cfg=Object.assign({key:'',topics:[{name:'법륜스님',terms:['법륜스님','즉문즉설']},{name:'정치',terms:['정치','국회']}],excl:[],blocked:[],auto:true},load('cfg',{}));
+let cache=load('cache',{});   // 검색어 → {at, next, v:[영상]}
+let seen=new Set(load('seen',[]));
+let tab='*', busy=false, shown=[], cur=-1, player=null, lastFocus=null;
+for(const k in cache) if(Date.now()-cache[k].at>30*DAY) delete cache[k];
+
+/* ---------- 유튜브 검색 ---------- */
+function pacificDay(){return new Date().toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'})}
+function used(add=0){let u=load('used',{});if(u.d!==pacificDay())u={d:pacificDay(),n:0};if(add){u.n+=add;save('used',u)}return u.n}
+async function api(path,params){
+  let r;
+  try{r=await fetch(API+path+'?'+new URLSearchParams({...params,key:cfg.key}))}
+  catch{throw Error('인터넷 연결을 확인해 주세요.')}
+  const j=await r.json().catch(()=>({}));
+  if(r.ok)return j;
+  const s=JSON.stringify(j.error||'');
+  if(/quota|rateLimit|RESOURCE_EXHAUSTED/i.test(s))throw Error('오늘 검색 한도를 다 썼습니다. 한국 시간 오후 4~5시쯤 초기화됩니다. 저장된 목록은 계속 볼 수 있습니다.');
+  if(/API_KEY_INVALID|API key not valid|keyInvalid/i.test(s))throw Error('API 키가 올바르지 않습니다. 설정에서 다시 확인해 주세요.');
+  if(/referer|referrer/i.test(s))throw Error('이 주소에서는 키를 쓸 수 없게 제한되어 있습니다. 구글 콘솔의 키 제한에 '+location.origin+'/* 를 추가해 주세요.');
+  if(/accessNotConfigured|SERVICE_DISABLED|has not been used/i.test(s))throw Error('구글 콘솔에서 YouTube Data API v3를 "사용"으로 켜 주세요.');
+  throw Error('유튜브 오류 ('+r.status+'): '+(j.error?.message||'').replace(/<[^>]*>/g,''));
+}
+function seconds(d){const m=/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d||'')||[];return (+m[1]||0)*86400+(+m[2]||0)*3600+(+m[3]||0)*60+(+m[4]||0)}
+async function fetchTerm(term,older){
+  const old=cache[term]||{v:[]};
+  const p={part:'snippet',type:'video',videoDuration:'short',videoEmbeddable:'true',order:'date',maxResults:50,regionCode:'KR',relevanceLanguage:'ko',q:term};
+  if(older){if(!old.next)return;p.pageToken=old.next}
+  used(1);
+  const s=await api('search',p), ids=(s.items||[]).map(i=>i.id.videoId).filter(Boolean);
+  let fresh=[];
+  if(ids.length){
+    const d=await api('videos',{part:'snippet,contentDetails,statistics,player',id:ids.join(','),maxWidth:720,maxHeight:720});
+    fresh=(d.items||[]).map(i=>({id:i.id,t:i.snippet.title,c:i.snippet.channelTitle,ci:i.snippet.channelId,p:Date.parse(i.snippet.publishedAt),s:seconds(i.contentDetails.duration),n:+(i.statistics?.viewCount||0),w:+(i.player?.embedWidth||0),h:+(i.player?.embedHeight||0)}))
+      // 쇼츠 조건: 3분 이하 + 세로(또는 정사각형) 화면
+      .filter(v=>v.s>0&&v.s<=181&&(!v.w||!v.h||v.h>=v.w*.98));
+  }
+  const m=new Map(old.v.map(v=>[v.id,v]));fresh.forEach(v=>m.set(v.id,v));
+  const keepNext=!older&&old.next&&old.v.length>fresh.length;
+  cache[term]={at:older?old.at:Date.now(),next:keepNext?old.next:(s.nextPageToken||''),v:[...m.values()].sort((a,b)=>b.p-a.p).slice(0,200)};
+}
+const termsOf=t=>[...new Set((t==='*'?cfg.topics:cfg.topics.filter(x=>x.name===t)).flatMap(x=>x.terms))];
+async function update(mode){ // auto | force | older
+  if(busy||!cfg.key)return;
+  const terms=termsOf(tab).filter(t=>mode==='older'?cache[t]?.next:mode==='force'||!cache[t]||Date.now()-cache[t].at>HOUR);
+  if(!terms.length)return render();
+  busy=true;$('error').hidden=true;render();
+  const res=await Promise.allSettled(terms.map(t=>fetchTerm(t,mode==='older')));
+  busy=false;
+  const bad=[...new Set(res.filter(r=>r.status==='rejected').map(r=>r.reason.message))];
+  if(bad.length){$('error').textContent=bad.join('\n');$('error').hidden=false}
+  const live=new Set(termsOf('*'));for(const k in cache)if(!live.has(k))delete cache[k];
+  save('cache',cache);render();
+}
+
+/* ---------- 목록 ---------- */
+function ago(t){const m=(Date.now()-t)/6e4;if(m<1)return'방금';if(m<60)return Math.floor(m)+'분 전';if(m<1440)return Math.floor(m/60)+'시간 전';if(m<10080)return Math.floor(m/1440)+'일 전';return new Date(t).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric'})}
+function views(n){return n>=1e8?(n/1e8).toFixed(1)+'억회':n>=1e4?(n/1e4).toFixed(n<1e5?1:0)+'만회':n.toLocaleString()+'회'}
+function group(t){const d=new Date();d.setHours(0,0,0,0);const z=+d;return t>=z?'오늘':t>=z-DAY?'어제':t>=z-6*DAY?'최근 7일':t>=z-29*DAY?'최근 30일':'그 이전'}
+function videos(){
+  const m=new Map();termsOf(tab).forEach(t=>(cache[t]?.v||[]).forEach(v=>m.set(v.id,v)));
+  const ex=cfg.excl.map(x=>x.toLowerCase()),bl=new Set(cfg.blocked.map(b=>b.id));
+  return [...m.values()].filter(v=>!bl.has(v.ci)&&!ex.some(x=>(v.t+' '+v.c).toLowerCase().includes(x))).sort((a,b)=>b.p-a.p);
+}
+function thumb(id){
+  const i=el('img');i.alt='';i.loading='lazy';
+  const fb=()=>{i.onload=i.onerror=null;i.src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg'};
+  i.onerror=fb;i.onload=()=>{if(i.naturalWidth<=120)fb()};i.src='https://i.ytimg.com/vi/'+id+'/oar2.jpg';return i;
+}
+function render(){
+  const tabs=$('tabs');tabs.replaceChildren(...[['*','전체'],...cfg.topics.map(t=>[t.name,t.name])].map(([k,n])=>{
+    const b=el('button','',n);b.setAttribute('role','tab');b.setAttribute('aria-selected',k===tab);
+    b.onclick=()=>{tab=k;$('error').hidden=true;render();scrollTo(0,0);update('auto')};return b}));
+  const list=$('list');list.replaceChildren();shown=videos();
+  let g='',grid;
+  shown.forEach((v,i)=>{
+    const n=group(v.p);if(n!==g){g=n;list.append(el('h2','',n));grid=el('div','grid');list.append(grid)}
+    const it=el('article','item'+(seen.has(v.id)?' seen':'')),b=el('button','play'),th=el('span','th');
+    th.append(thumb(v.id),el('span','len',Math.floor(v.s/60)+':'+String(v.s%60).padStart(2,'0')));
+    b.append(th,el('span','ti',v.t),el('span','me',v.c),el('span','me',ago(v.p)+' · '+views(v.n)));
+    b.onclick=()=>open_(i);
+    const h=el('button','hide','✕');h.title='이 채널 숨기기';h.setAttribute('aria-label',v.c+' 채널 숨기기');
+    h.onclick=()=>{if(confirm('"'+v.c+'" 채널의 영상을 모두 숨길까요?\n설정에서 되돌릴 수 있습니다.')){cfg.blocked.push({id:v.ci,name:v.c});save('cfg',cfg);render()}};
+    it.append(b,h);grid.append(it);
+  });
+  if(!shown.length)list.append(el('p','empty',busy?'쇼츠를 모으는 중입니다.':'아직 모인 쇼츠가 없습니다. 검색어를 바꾸거나 새로고침해 보세요.'));
+  const ats=termsOf(tab).map(t=>cache[t]?.at).filter(Boolean);
+  $('status').textContent=busy?'최신 쇼츠를 찾는 중…':(ats.length?'쇼츠 '+shown.length+'개 · '+ago(Math.min(...ats))+' 확인 · ':'')+'오늘 검색 '+used()+'/100회';
+  $('refresh').disabled=$('more').disabled=busy;
+  $('more').hidden=!termsOf(tab).some(t=>cache[t]?.next);
+}
+
+/* ---------- 재생 ---------- */
+const local=!/^https?:$/.test(location.protocol);
+let ytReady;
+function loadYT(){return ytReady??=new Promise((ok,no)=>{window.onYouTubeIframeAPIReady=ok;const s=el('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{ytReady=null;s.remove();no()};document.head.append(s)})}
+function open_(i){
+  if(local){const v=shown[i];mark(v.id);window.open('https://www.youtube.com/shorts/'+v.id,'_blank','noopener');return render()}
+  lastFocus=i;$('viewer').hidden=false;document.body.style.overflow='hidden';
+  history.pushState({v:1},'');$('close').focus();show(i);
+}
+function mark(id){seen.delete(id);seen.add(id);save('seen',[...seen].slice(-2000))}
+async function show(i){
+  if(i<0||i>=shown.length)return;cur=i;const v=shown[i],u='https://www.youtube.com/shorts/'+v.id;mark(v.id);
+  $('vt').textContent=v.t;$('vm').textContent=v.c+' · '+ago(v.p);$('yt').href=$('verrLink').href=u;$('verr').hidden=true;
+  $('prev').disabled=i===0;$('next').disabled=i===shown.length-1;$('auto').setAttribute('aria-pressed',cfg.auto);
+  if(player?.loadVideoById)return player.loadVideoById(v.id);
+  if(player)return;
+  try{await loadYT()}catch{$('verr').hidden=false;return}
+  if($('viewer').hidden||player)return;
+  const d=el('div');$('frame').replaceChildren(d);
+  const first=shown[cur].id;
+  player=new YT.Player(d,{width:'100%',height:'100%',videoId:first,playerVars:{autoplay:1,playsinline:1,rel:0,origin:location.origin},
+    events:{onReady:e=>{if(shown[cur]?.id!==first)e.target.loadVideoById(shown[cur].id);else e.target.playVideo()},
+      onStateChange:e=>{if(e.data===0&&cfg.auto)show(cur+1)},onError:()=>{$('verr').hidden=false}}});
+}
+function shut(){if($('viewer').hidden)return;$('viewer').hidden=true;document.body.style.overflow='';try{player?.destroy()}catch{}player=null;$('frame').replaceChildren();render();document.querySelectorAll('.play')[cur]?.focus()}
+$('close').onclick=()=>history.back();addEventListener('popstate',shut);
+$('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
+$('auto').onclick=()=>{cfg.auto=!cfg.auto;save('cfg',cfg);$('auto').setAttribute('aria-pressed',cfg.auto)};
+addEventListener('keydown',e=>{if($('viewer').hidden)return;if(e.key==='Escape')history.back();if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();show(cur+1)}if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();show(cur-1)}});
+
+/* ---------- 설정 ---------- */
+let draftBlocked=[];
+function topicRow(t={name:'',terms:[]}){
+  const r=el('div','topic'),a=el('input','name'),b=el('input','terms'),x=el('button','del','✕');
+  a.value=t.name;a.placeholder='주제 이름';a.setAttribute('aria-label','주제 이름');
+  b.value=t.terms.join(', ');b.placeholder='검색어, 검색어';b.setAttribute('aria-label','검색어');
+  x.setAttribute('aria-label','주제 삭제');x.onclick=()=>r.remove();r.append(a,b,x);$('topics').append(r);return a;
+}
+function drawBlocked(){$('blockedBox').hidden=!draftBlocked.length;$('blocked').replaceChildren(...draftBlocked.map(b=>{const c=el('span','chip',b.name),x=el('button','','✕');x.setAttribute('aria-label',b.name+' 다시 보기');x.onclick=()=>{draftBlocked=draftBlocked.filter(q=>q!==b);drawBlocked()};c.append(x);return c}))}
+function settings(on){
+  $('settings').hidden=!on;$('feed').hidden=on;$('tabs').hidden=$('refresh').hidden=$('openSet').hidden=on;scrollTo(0,0);
+  if(!on)return;
+  $('topics').replaceChildren();cfg.topics.forEach(topicRow);$('excl').value=cfg.excl.join(', ');$('key').value=cfg.key;
+  draftBlocked=[...cfg.blocked];drawBlocked();$('how').open=!cfg.key;$('cancel').hidden=!cfg.key;$('shareMsg').textContent='';
+}
+$('origin').textContent=local?'(올린 사이트 주소)/*':location.origin+'/*';
+$('openSet').onclick=()=>settings(true);$('cancel').onclick=()=>settings(false);$('addTopic').onclick=()=>topicRow().focus();
+$('save').onclick=()=>{
+  const ts=new Map();
+  document.querySelectorAll('.topic').forEach(r=>{let n=r.querySelector('.name').value.trim(),q=split(r.querySelector('.terms').value);if(!n&&q.length)n=q[0];if(n&&!q.length)q=[n];if(n)ts.set(n,{name:n,terms:[...new Set([...(ts.get(n)?.terms||[]),...q])]})});
+  const key=$('key').value.trim();
+  if(!ts.size){alert('관심 주제를 하나 이상 넣어 주세요.');return}
+  if(!key){alert('유튜브 API 키를 넣어 주세요.');$('how').open=true;$('key').focus();return}
+  Object.assign(cfg,{topics:[...ts.values()],excl:split($('excl').value),blocked:draftBlocked,key});save('cfg',cfg);
+  if(!ts.has(tab))tab='*';settings(false);render();update('auto');
+};
+$('share').onclick=async()=>{
+  const u=location.href.split('#')[0]+'#set='+encodeURIComponent(JSON.stringify(cfg));
+  try{await navigator.clipboard.writeText(u);$('shareMsg').textContent='복사했습니다.'}catch{prompt('아래 링크를 복사하세요.',u)}
+};
+$('refresh').onclick=()=>update('force');$('more').onclick=()=>update('older');
+
+/* ---------- 시작 ---------- */
+function importHash(){
+  if(!location.hash.startsWith('#set='))return;
+  try{const c=JSON.parse(decodeURIComponent(location.hash.slice(5)));
+    const str=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'):[];
+    const topics=(c.topics||[]).filter(t=>typeof t?.name==='string').map(t=>({name:t.name,terms:str(t.terms)}));
+    if(topics.length&&confirm('링크에 담긴 설정을 이 기기에 저장할까요?\n지금 설정은 바뀝니다.')){
+      cfg={key:String(c.key||''),topics,excl:str(c.excl),blocked:(c.blocked||[]).filter(b=>b?.id).map(b=>({id:String(b.id),name:String(b.name)})),auto:c.auto!==false};save('cfg',cfg)}
+  }catch{alert('설정 링크를 읽지 못했습니다.')}
+  history.replaceState(null,'',location.pathname+location.search);
+}
+importHash();
+render();if(cfg.key)update('auto');else settings(true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('viewer').hidden&&$('settings').hidden)update('auto')});
+</script>
+</body>
+</html>
