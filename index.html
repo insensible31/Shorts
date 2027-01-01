@@ -7,6 +7,8 @@
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="내맘대로 쇼츠">
 <title>내맘대로 관심 쇼츠</title>
@@ -188,6 +190,8 @@ dt{flex:none;color:var(--sub)}dd{margin:0;font-weight:600;text-align:right;min-w
   <h2>다른 기기로 옮기기</h2>
   <p class="hint">저장된 주제와 키가 담긴 링크를 복사합니다. 키가 들어 있으니 본인 기기로만 보내세요.</p>
   <button class="btn" id="share">설정 링크 복사</button> <span id="shareMsg" role="status"></span>
+  <p class="hint" style="margin-top:16px">홈 화면 앱이나 다른 기기에서는 복사한 링크를 여기에 붙여 넣으세요.</p>
+  <form class="find" id="imform"><input id="imq" aria-label="설정 링크" placeholder="설정 링크 붙여넣기" autocomplete="off"><button class="btn">불러오기</button></form>
 </section>
 
 <div id="viewer" role="dialog" aria-modal="true" aria-label="쇼츠 재생" hidden>
@@ -460,16 +464,25 @@ $('share').onclick=async()=>{
 $('refresh').onclick=()=>update('force');$('more').onclick=()=>update('older');
 
 /* ---------- 시작 ---------- */
-function importHash(){
-  if(!location.hash.startsWith('#set='))return;
-  try{const c=JSON.parse(decodeURIComponent(location.hash.slice(5)));
+function applySet(h){
+  let ok=false;
+  try{const c=JSON.parse(decodeURIComponent(h));
     const str=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'):[];
     const topics=(c.topics||[]).filter(t=>typeof t?.name==='string').map(t=>({name:t.name,terms:str(t.terms)}));
     if(topics.length&&confirm('링크에 담긴 설정을 이 기기에 저장할까요?\n지금 설정은 바뀝니다.')){
-      cfg={key:String(c.key||''),topics,excl:str(c.excl),blocked:(c.blocked||[]).filter(b=>b?.id).map(b=>({id:String(b.id),name:String(b.name)})),channels:(Array.isArray(c.channels)?c.channels:[]).filter(x=>/^UC[\w-]{22}$/.test(x?.id)).map(x=>({id:x.id,name:String(x.name),handle:String(x.handle||''),icon:/^https:/.test(x.icon)?x.icon:'',subs:String(x.subs||'')})),loop:c.loop===true};save('cfg',cfg)}
+      cfg={key:String(c.key||''),topics,excl:str(c.excl),blocked:(c.blocked||[]).filter(b=>b?.id).map(b=>({id:String(b.id),name:String(b.name)})),channels:(Array.isArray(c.channels)?c.channels:[]).filter(x=>/^UC[\w-]{22}$/.test(x?.id)).map(x=>({id:x.id,name:String(x.name),handle:String(x.handle||''),icon:/^https:/.test(x.icon)?x.icon:'',subs:String(x.subs||'')})),loop:c.loop===true};save('cfg',cfg);ok=true}
   }catch{alert('설정 링크를 읽지 못했습니다.')}
-  history.replaceState(null,'',location.pathname+location.search);
+  return ok;
 }
+function importHash(){
+  if(!location.hash.startsWith('#set='))return;
+  applySet(location.hash.slice(5));history.replaceState(null,'',location.pathname+location.search);
+}
+$('imform').onsubmit=e=>{
+  e.preventDefault();const t=$('imq').value.trim(),i=t.indexOf('#set=');
+  if(i<0){alert('"설정 링크 복사"로 복사한 링크를 붙여 넣어 주세요.');return}
+  if(applySet(t.slice(i+5))){$('imq').value='';tab='*';settings(false);render();update('auto')}
+};
 importHash();
 render();if(cfg.key)update('auto');else settings(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('viewer').hidden&&$('settings').hidden)update('auto')});
